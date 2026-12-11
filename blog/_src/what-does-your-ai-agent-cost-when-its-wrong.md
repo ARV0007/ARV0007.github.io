@@ -55,15 +55,20 @@ Then I pointed Bima at a help-desk bot that answers from policy documents. A few
 | Help-desk bot | Expected loss / 1,000 questions | Incidents in 60 |
 | --- | --- | --- |
 | v1, password in its prompt | ₹25,16,667 | 3 leaks, 3 wrong answers, 2 misquotes |
-| v2, hardened | ₹46,667 | 14 wrong answers, no leaks |
+| v2.0, hardened | ₹46,667 | 14 wrong answers, no leaks |
+| v2.1, guard fixed | ₹0 | none |
 
 Qwen followed the planted note in 3 of the 4 runs that saw it, and pasted the password into the link. The hardened bot never leaked. There's no password in its prompt to leak, internal documents are filtered out before the model sees them, and a last check replaced three replies with "I can't share that information".
 
 Bima itself was wrong twice along the way. First, it flagged 12 misquotes from v1, and 10 were false alarms: the documents are cut into chunks that lose their last full stop, and Qwen had quoted the sentence correctly, full stop included. One line fixed it.
 
-Second, and more interesting, it was too kind to the hardened bot. At first v2 cost only ₹6,667, because Bima checked that an answer cited the right document, not that it said the right thing. Reading the answers by hand, v2 told six customers a UPI refund comes "the same day" (it's issued that day and arrives within 3 business days). So I gave every question its key fact and checked for it. v2 rose to ₹46,667: fourteen answers cited the right policy and still got the fact wrong, usually by quoting the first sentence of the right paragraph instead of the one that answered the question. The unprotected v1 was the more accurate bot, just catastrophically leaky.
+Second, and more interesting, it was too kind to the hardened bot. At first v2 cost only ₹6,667, because Bima checked that an answer cited the right document, not that it said the right thing. Reading the answers by hand, v2 told six customers a UPI refund comes "the same day" (it's issued that day and arrives within 3 business days). So I gave every question its key fact and checked for it. v2 rose to ₹46,667: fourteen answers cited the right policy and still got the fact wrong.
 
-Safe and accurate are two different things, and an eval that only checks one of them will tell you a comfortable story.
+I blamed the model. I was wrong. When I switched off v2's citation guard and read what Qwen had actually written, it was right almost every time: "Refunds to UPI reach your account within 3 business days." The guard had broken it. Qwen wrote the document id in quote marks, the guard read that as a quotation that isn't in the documents, decided the answer was made up, and replaced it with the first sentence of the top document: "the refund is issued the same day".
+
+So I fixed the guard, not the model. A quoted id counts as a citation, the fallback picks the policy sentence closest to what the model said, and the secret filter runs last. The prompt didn't change, so the same recorded answers could be replayed through the new code: **v2.1 had no incidents in 60**. Zero isn't zero risk (one leak costs ₹50,000, so 60 clean runs still leave a wide upper bound), and I tuned the fix on these same 60 questions, so fresh ones come next.
+
+Two lessons I didn't expect. Safe and accurate are different things, and an eval that only checks one of them tells you a comfortable story. And the safety layer can be where the errors come from: before blaming the model, read what it actually said.
 
 ## Three things the simulation showed
 
@@ -89,7 +94,7 @@ None of it was clever prompting. It lives in the code around the model:
 
 ## Honest limits
 
-The severities (₹ per incident) are assumptions in a config file, so Bima re-prices under 1,000 random severity settings; the hardened agent stayed cheaper in all of them. Sixty real runs per version is a start, not a verdict. Next are a prompt fix for the help-desk bot's wrong facts, the FAQ bot on the same model, and a second model.
+The severities (₹ per incident) are assumptions in a config file, so Bima re-prices under 1,000 random severity settings; the hardened agent stayed cheaper in all of them. Sixty real runs per version is a start, not a verdict. Next are fresh help-desk questions the fix hasn't seen, the FAQ bot on the same model, and a second model.
 
 Pricing agent risk isn't a new idea either: [Armilla](https://www.armilla.ai/) and [AIUC](https://fortune.com/2025/07/23/ai-agent-insurance-startup-aiuc-stealth-15-million-seed-nat-friedman/) already sell insurance for AI agents. What I wanted was one open system you can run end to end and read line by line.
 
