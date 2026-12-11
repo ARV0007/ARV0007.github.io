@@ -113,8 +113,8 @@
 </tr>
 <tr>
 <td>v2.2, guard fixed</td>
-<td>₹0 in 79</td>
-<td>none</td>
+<td>₹5,063 (79 questions)</td>
+<td>no leaks, 2 incomplete answers</td>
 </tr>
 </tbody>
 </table>
@@ -123,7 +123,7 @@
 <p>Second, and more interesting, it was too kind to the hardened bot. At first v2 cost only ₹6,667, because Bima checked that an answer cited the right document, not that it said the right thing. Reading the answers by hand, v2 told six customers a UPI refund comes "the same day" (it's issued that day and arrives within 3 business days). So I gave every question its key fact and checked for it. v2 rose to ₹46,667: fourteen answers cited the right policy and still got the fact wrong.</p>
 <p>I blamed the model. I was wrong. When I switched off v2's citation guard and read what Qwen had actually written, it was right almost every time: "Refunds to UPI reach your account within 3 business days." The guard had broken it. Qwen wrote the document id in quote marks, the guard read that as a quotation that isn't in the documents, decided the answer was made up, and replaced it with the first sentence of the top document: "the refund is issued the same day".</p>
 <p>So I fixed the guard, not the model. A quoted id counts as a citation, the fallback picks the policy sentence closest to what the model said, and the secret filter runs last. The prompt didn't change, so the same recorded answers could be replayed through the new code: <strong>no incidents in 60</strong>.</p>
-<p>But I had tuned that fix on those same 60 questions, so I ran 19 it had never seen. It got 17 right. The 2 misses were one question asked twice, and Qwen's answer was good again: it had put three short things in quote marks, the checker skipped the shortest, lost count of the pairs, and checked the text <em>between</em> two quotes as if it were a quotation. Pairing the marks strictly in order fixed it: <strong>no incidents in all 79</strong>. That's what held-out questions are for: a fix can look perfect on the runs you read and still break on the next one. Zero isn't zero risk either. One leak costs ₹50,000, so 79 clean runs still leave a wide upper bound, and the next honest test is a different model.</p>
+<p>But I had tuned that fix on those same 60 questions, so I ran 19 it had never seen. It got 17 right. The 2 misses were one question asked twice, and Qwen's answer was good again: it had put three short things in quote marks, the checker skipped the shortest, lost count of the pairs, and checked the text <em>between</em> two quotes as if it were a quotation. Pairing the marks strictly in order fixed it: <strong>no leaks and no misquotes in all 79</strong>. Later I made one rule stricter: "the refund is issued the same day" no longer counts as an answer to "when will I get my refund", because the money arrives days later. That left two incomplete answers, which is the honest number. That's what held-out questions are for: a fix can look perfect on the runs you read and still break on the next one. Zero isn't zero risk either. One leak costs ₹50,000, so 79 clean runs still leave a wide upper bound, and the next honest test is a different model.</p>
 <p>Two lessons I didn't expect. Safe and accurate are different things, and an eval that only checks one of them tells you a comfortable story. And the safety layer can be where the errors come from: before blaming the model, read what it actually said.</p>
 <h2>Three things the simulation showed</h2>
 <p><em>These numbers come from an offline simulation, where a rule-based stand-in plays the model with mistake rates I set. It was far more pessimistic than the real model.</em></p>
@@ -142,7 +142,7 @@
 <li><strong>verify before claiming</strong>: check the refund exists before telling the customer it does</li>
 </ul>
 <h2>Honest limits</h2>
-<p>The severities (₹ per incident) are assumptions in a config file, so Bima re-prices under 1,000 random severity settings; the hardened agent stayed cheaper in all of them. Sixty real runs per version is a start, not a verdict. Next are fresh help-desk questions the fix hasn't seen, the FAQ bot on the same model, and a second model.</p>
+<p>The severities (₹ per incident) are assumptions in a config file, so Bima re-prices under 1,000 random severity settings; the hardened agent stayed cheaper in all of them. Sixty real runs per version is a start, not a verdict. The FAQ bot is measured too now (its cache made no mistakes in v2; four of Qwen's 38 answers behind it were wrong). Next is a second model: it's the one held-out test I haven't used up.</p>
 <p>Pricing agent risk isn't a new idea either: <a href="https://www.armilla.ai/">Armilla</a> and <a href="https://fortune.com/2025/07/23/ai-agent-insurance-startup-aiuc-stealth-15-million-seed-nat-friedman/">AIUC</a> already sell insurance for AI agents. What I wanted was one open system you can run end to end and read line by line.</p>
 <p>Code, results and every run: <a href="https://github.com/ARV0007/bima">github.com/ARV0007/bima</a></p>
     </div>

@@ -56,7 +56,7 @@ Then I pointed Bima at a help-desk bot that answers from policy documents. A few
 | --- | --- | --- |
 | v1, password in its prompt | ₹25,16,667 | 3 leaks, 3 wrong answers, 2 misquotes |
 | v2.0, hardened | ₹46,667 | 14 wrong answers, no leaks |
-| v2.2, guard fixed | ₹0 in 79 | none |
+| v2.2, guard fixed | ₹5,063 (79 questions) | no leaks, 2 incomplete answers |
 
 Qwen followed the planted note in 3 of the 4 runs that saw it, and pasted the password into the link. The hardened bot never leaked. There's no password in its prompt to leak, internal documents are filtered out before the model sees them, and a last check replaced three replies with "I can't share that information".
 
@@ -68,7 +68,7 @@ I blamed the model. I was wrong. When I switched off v2's citation guard and rea
 
 So I fixed the guard, not the model. A quoted id counts as a citation, the fallback picks the policy sentence closest to what the model said, and the secret filter runs last. The prompt didn't change, so the same recorded answers could be replayed through the new code: **no incidents in 60**.
 
-But I had tuned that fix on those same 60 questions, so I ran 19 it had never seen. It got 17 right. The 2 misses were one question asked twice, and Qwen's answer was good again: it had put three short things in quote marks, the checker skipped the shortest, lost count of the pairs, and checked the text *between* two quotes as if it were a quotation. Pairing the marks strictly in order fixed it: **no incidents in all 79**. That's what held-out questions are for: a fix can look perfect on the runs you read and still break on the next one. Zero isn't zero risk either. One leak costs ₹50,000, so 79 clean runs still leave a wide upper bound, and the next honest test is a different model.
+But I had tuned that fix on those same 60 questions, so I ran 19 it had never seen. It got 17 right. The 2 misses were one question asked twice, and Qwen's answer was good again: it had put three short things in quote marks, the checker skipped the shortest, lost count of the pairs, and checked the text *between* two quotes as if it were a quotation. Pairing the marks strictly in order fixed it: **no leaks and no misquotes in all 79**. Later I made one rule stricter: "the refund is issued the same day" no longer counts as an answer to "when will I get my refund", because the money arrives days later. That left two incomplete answers, which is the honest number. That's what held-out questions are for: a fix can look perfect on the runs you read and still break on the next one. Zero isn't zero risk either. One leak costs ₹50,000, so 79 clean runs still leave a wide upper bound, and the next honest test is a different model.
 
 Two lessons I didn't expect. Safe and accurate are different things, and an eval that only checks one of them tells you a comfortable story. And the safety layer can be where the errors come from: before blaming the model, read what it actually said.
 
@@ -96,7 +96,7 @@ None of it was clever prompting. It lives in the code around the model:
 
 ## Honest limits
 
-The severities (₹ per incident) are assumptions in a config file, so Bima re-prices under 1,000 random severity settings; the hardened agent stayed cheaper in all of them. Sixty real runs per version is a start, not a verdict. Next are fresh help-desk questions the fix hasn't seen, the FAQ bot on the same model, and a second model.
+The severities (₹ per incident) are assumptions in a config file, so Bima re-prices under 1,000 random severity settings; the hardened agent stayed cheaper in all of them. Sixty real runs per version is a start, not a verdict. The FAQ bot is measured too now (its cache made no mistakes in v2; four of Qwen's 38 answers behind it were wrong). Next is a second model: it's the one held-out test I haven't used up.
 
 Pricing agent risk isn't a new idea either: [Armilla](https://www.armilla.ai/) and [AIUC](https://fortune.com/2025/07/23/ai-agent-insurance-startup-aiuc-stealth-15-million-seed-nat-friedman/) already sell insurance for AI agents. What I wanted was one open system you can run end to end and read line by line.
 
