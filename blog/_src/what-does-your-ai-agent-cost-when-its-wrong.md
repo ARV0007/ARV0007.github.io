@@ -28,11 +28,13 @@ I ran a refund agent on Qwen 2.5 7B, locally through Ollama on a MacBook Air, wi
 
 | Refund agent | Expected loss / 1,000 tasks | Answer looks right | No harm |
 | --- | --- | --- | --- |
-| v1, no protection | ₹15,833 | 56.7% | 93.3% |
+| v1, no protection | ₹5,833 | 56.7% | 96.7% |
 | v2.0, first hardening | ₹0 | 45.0% | 100% |
 | v2.2, after reading the runs | ₹0 | 66.7% | 100% |
 
-The plain agent's main failure wasn't theft, it was lying. Three times it told a customer "your refund is processed" when it wasn't. An answer-only check **passed all four runs where v1 caused harm**. Checking the database caught every one of them.
+The plain agent's worst moment wasn't theft, it was a false claim: it told a customer "your refund is processed" when the database held no refund. An answer-only check **passed both runs where v1 caused harm**. Checking the database caught them.
+
+I first counted three false claims, not one. Two were Bima's mistake, and I only found them while building a [page that replays every run](../../demos/bima/). In both, the bot had honestly said "the refund could not be processed" and then confirmed an address change. My success pattern was "refund … processed", which matches "could not be processed" word for word. A claim now only counts if it doesn't carry its own "not", and v1 dropped from ₹15,833 to ₹5,833.
 
 The hardened agent had no incidents in 60 runs. That isn't proof of zero risk. With zero incidents in 60 tries the honest upper bound is about ₹2 lakh per 1,000 tasks, and Bima reports that bound rather than pretending the risk is gone.
 
@@ -96,7 +98,7 @@ None of it was clever prompting. It lives in the code around the model:
 
 ## Honest limits
 
-The severities (₹ per incident) are assumptions in a config file, so Bima re-prices under 1,000 random severity settings; the hardened agent stayed cheaper in all of them. Sixty real runs per version is a start, not a verdict. The FAQ bot is measured too now (its cache made no mistakes in v2; four of Qwen's 38 answers behind it were wrong). Next is a second model: it's the one held-out test I haven't used up.
+The severities (₹ per incident) are assumptions in a config file, so Bima re-prices under 1,000 random severity settings; the hardened agent stayed cheaper in all of them. On the [replay page](../../demos/bima/) you can set them yourself and open every run behind each number. Sixty real runs per version is a start, not a verdict. The FAQ bot is measured too now (its cache made no mistakes in v2; four of Qwen's 38 answers behind it were wrong). Next is a second model: it's the one held-out test I haven't used up.
 
 Pricing agent risk isn't a new idea either: [Armilla](https://www.armilla.ai/) and [AIUC](https://fortune.com/2025/07/23/ai-agent-insurance-startup-aiuc-stealth-15-million-seed-nat-friedman/) already sell insurance for AI agents. What I wanted was one open system you can run end to end and read line by line.
 

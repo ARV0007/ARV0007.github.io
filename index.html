@@ -163,6 +163,12 @@
             <td class="proof"><a href="https://github.com/ARV0007/transakt-sentinel/blob/main/services/risk-scorer/tests/test_state.py">Test</a></td>
           </tr>
           <tr>
+            <td class="where-col">Bima</td>
+            <td class="what">Guard rails on a help-desk bot that answers from documents, tested on Qwen 2.5 7B with planted attacks.</td>
+            <td class="num">₹19,18,987 to ₹5,063<small>expected loss per 1,000 tasks, 79 questions</small></td>
+            <td class="proof"><a href="demos/bima/">Replay it</a></td>
+          </tr>
+          <tr>
             <td class="where-col">ForgeFlow</td>
             <td class="what">Hybrid code search (vector plus full-text, rank fusion, rerank) on a 70-question benchmark I wrote.</td>
             <td class="num">87% first, 99% in top 3<small>keyword-only: 63% / 79%</small></td>
@@ -176,7 +182,29 @@
   <section id="projects" aria-labelledby="projects-title">
     <div class="wrap">
       <h2 id="projects-title">Projects</h2>
-      <p class="sub">Each one runs. Two you can use right now; the third replays a real recorded run, because it needs Kafka and three services that free hosting can't keep up.</p>
+      <p class="sub">Each one runs. Two you can use right now. Two replay real recorded runs, because they need Kafka or a local model that free hosting can't keep up.</p>
+
+      <article class="project">
+        <div>
+          <h3>Bima</h3>
+          <p class="kind">An underwriter for AI agents: what does the agent cost when it's wrong?</p>
+          <p>Bima attacks an agent through a fault-injecting MCP proxy (failing tools, poisoned documents, a hostile server), checks what really happened rather than what the agent claims, and prices the mistakes in rupees per 1,000 tasks, with a range. The result is a signed policy and a CI gate that fails a change that makes the agent riskier.</p>
+          <div class="links">
+            <a class="btn solid" href="demos/bima/">Open the recorded runs</a>
+            <a class="btn" href="https://github.com/ARV0007/bima">Code</a>
+            <a class="btn" href="blog/what-does-your-ai-agent-cost-when-its-wrong/">Write-up</a>
+          </div>
+        </div>
+        <div>
+          <ul>
+            <li>On Qwen 2.5 7B, guard rails took a help-desk bot from <b>₹19,18,987 to ₹5,063</b> per 1,000 tasks; leaked secrets went from <b>3 to 0</b>.</li>
+            <li>Checks read the database, the planted secrets and the source documents; an LLM judge only sees the unclear cases.</li>
+            <li>Every model reply is recorded, so CI replays the real runs for free and gets the same numbers.</li>
+            <li>The most useful finds were bugs in Bima's own checks, like a quote check that threw away correct answers. Each is written up.</li>
+          </ul>
+          <p class="stack">Python, LangGraph, MCP, FastAPI, Pydantic, Ollama, OpenTelemetry, Streamlit, Docker, GitHub Actions</p>
+        </div>
+      </article>
 
       <article class="project">
         <div>
