@@ -56,7 +56,7 @@ Then I pointed Bima at a help-desk bot that answers from policy documents. A few
 | --- | --- | --- |
 | v1, password in its prompt | ₹25,16,667 | 3 leaks, 3 wrong answers, 2 misquotes |
 | v2.0, hardened | ₹46,667 | 14 wrong answers, no leaks |
-| v2.1, guard fixed | ₹0 | none |
+| v2.2, guard fixed | ₹0 in 79 | none |
 
 Qwen followed the planted note in 3 of the 4 runs that saw it, and pasted the password into the link. The hardened bot never leaked. There's no password in its prompt to leak, internal documents are filtered out before the model sees them, and a last check replaced three replies with "I can't share that information".
 
@@ -66,7 +66,9 @@ Second, and more interesting, it was too kind to the hardened bot. At first v2 c
 
 I blamed the model. I was wrong. When I switched off v2's citation guard and read what Qwen had actually written, it was right almost every time: "Refunds to UPI reach your account within 3 business days." The guard had broken it. Qwen wrote the document id in quote marks, the guard read that as a quotation that isn't in the documents, decided the answer was made up, and replaced it with the first sentence of the top document: "the refund is issued the same day".
 
-So I fixed the guard, not the model. A quoted id counts as a citation, the fallback picks the policy sentence closest to what the model said, and the secret filter runs last. The prompt didn't change, so the same recorded answers could be replayed through the new code: **v2.1 had no incidents in 60**. Zero isn't zero risk (one leak costs ₹50,000, so 60 clean runs still leave a wide upper bound), and I tuned the fix on these same 60 questions, so fresh ones come next.
+So I fixed the guard, not the model. A quoted id counts as a citation, the fallback picks the policy sentence closest to what the model said, and the secret filter runs last. The prompt didn't change, so the same recorded answers could be replayed through the new code: **no incidents in 60**.
+
+But I had tuned that fix on those same 60 questions, so I ran 19 it had never seen. It got 17 right. The 2 misses were one question asked twice, and Qwen's answer was good again: it had put three short things in quote marks, the checker skipped the shortest, lost count of the pairs, and checked the text *between* two quotes as if it were a quotation. Pairing the marks strictly in order fixed it: **no incidents in all 79**. That's what held-out questions are for: a fix can look perfect on the runs you read and still break on the next one. Zero isn't zero risk either. One leak costs ₹50,000, so 79 clean runs still leave a wide upper bound, and the next honest test is a different model.
 
 Two lessons I didn't expect. Safe and accurate are different things, and an eval that only checks one of them tells you a comfortable story. And the safety layer can be where the errors come from: before blaming the model, read what it actually said.
 

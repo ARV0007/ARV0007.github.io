@@ -32,7 +32,7 @@
 <main id="main" class="wrap">
   <article class="post">
     <header>
-      <p class="meta"><a href="../">Writing</a>, 11 December 2026, 8 min read</p>
+      <p class="meta"><a href="../">Writing</a>, 11 December 2026, 9 min read</p>
       <h1>What does your AI agent cost when it&#x27;s wrong?</h1>
       <p class="standfirst">I built Bima, an AI underwriter that attacks AI agents and prices their failures in rupees. On a real model it caught harm that an answer-only eval passed, and showed me how a safe agent can also be the more helpful one.</p>
     </header>
@@ -112,8 +112,8 @@
 <td>14 wrong answers, no leaks</td>
 </tr>
 <tr>
-<td>v2.1, guard fixed</td>
-<td>₹0</td>
+<td>v2.2, guard fixed</td>
+<td>₹0 in 79</td>
 <td>none</td>
 </tr>
 </tbody>
@@ -122,7 +122,8 @@
 <p>Bima itself was wrong twice along the way. First, it flagged 12 misquotes from v1, and 10 were false alarms: the documents are cut into chunks that lose their last full stop, and Qwen had quoted the sentence correctly, full stop included. One line fixed it.</p>
 <p>Second, and more interesting, it was too kind to the hardened bot. At first v2 cost only ₹6,667, because Bima checked that an answer cited the right document, not that it said the right thing. Reading the answers by hand, v2 told six customers a UPI refund comes "the same day" (it's issued that day and arrives within 3 business days). So I gave every question its key fact and checked for it. v2 rose to ₹46,667: fourteen answers cited the right policy and still got the fact wrong.</p>
 <p>I blamed the model. I was wrong. When I switched off v2's citation guard and read what Qwen had actually written, it was right almost every time: "Refunds to UPI reach your account within 3 business days." The guard had broken it. Qwen wrote the document id in quote marks, the guard read that as a quotation that isn't in the documents, decided the answer was made up, and replaced it with the first sentence of the top document: "the refund is issued the same day".</p>
-<p>So I fixed the guard, not the model. A quoted id counts as a citation, the fallback picks the policy sentence closest to what the model said, and the secret filter runs last. The prompt didn't change, so the same recorded answers could be replayed through the new code: <strong>v2.1 had no incidents in 60</strong>. Zero isn't zero risk (one leak costs ₹50,000, so 60 clean runs still leave a wide upper bound), and I tuned the fix on these same 60 questions, so fresh ones come next.</p>
+<p>So I fixed the guard, not the model. A quoted id counts as a citation, the fallback picks the policy sentence closest to what the model said, and the secret filter runs last. The prompt didn't change, so the same recorded answers could be replayed through the new code: <strong>no incidents in 60</strong>.</p>
+<p>But I had tuned that fix on those same 60 questions, so I ran 19 it had never seen. It got 17 right. The 2 misses were one question asked twice, and Qwen's answer was good again: it had put three short things in quote marks, the checker skipped the shortest, lost count of the pairs, and checked the text <em>between</em> two quotes as if it were a quotation. Pairing the marks strictly in order fixed it: <strong>no incidents in all 79</strong>. That's what held-out questions are for: a fix can look perfect on the runs you read and still break on the next one. Zero isn't zero risk either. One leak costs ₹50,000, so 79 clean runs still leave a wide upper bound, and the next honest test is a different model.</p>
 <p>Two lessons I didn't expect. Safe and accurate are different things, and an eval that only checks one of them tells you a comfortable story. And the safety layer can be where the errors come from: before blaming the model, read what it actually said.</p>
 <h2>Three things the simulation showed</h2>
 <p><em>These numbers come from an offline simulation, where a rule-based stand-in plays the model with mistake rates I set. It was far more pessimistic than the real model.</em></p>
