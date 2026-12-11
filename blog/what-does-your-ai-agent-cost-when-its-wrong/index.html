@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What does your AI agent cost when it&#x27;s wrong?</title>
+<meta name="description" content="I built Bima, an AI underwriter that attacks AI agents and prices their failures in rupees. On a real model it caught harm that an answer-only eval passed, and showed me how a safe agent can also be the more helpful one.">
+<meta property="og:title" content="What does your AI agent cost when it&#x27;s wrong?">
+<meta property="og:description" content="I built Bima, an AI underwriter that attacks AI agents and prices their failures in rupees. On a real model it caught harm that an answer-only eval passed, and showed me how a safe agent can also be the more helpful one.">
+<meta property="og:type" content="article">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/blog.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="bar">
+  <div class="wrap">
+    <a class="home" href="../../">Aman Raj Verma</a>
+    <nav aria-label="Main">
+      <a href="../../#projects">Projects</a>
+      <a href="../../blog/">Writing</a>
+      <a href="../../resume.pdf">Resume</a>
+      <button class="theme-toggle" type="button">Dark mode</button>
+    </nav>
+  </div>
+</div>
+
+<main id="main" class="wrap">
+  <article class="post">
+    <header>
+      <p class="meta"><a href="../">Writing</a>, 11 December 2026, 7 min read</p>
+      <h1>What does your AI agent cost when it&#x27;s wrong?</h1>
+      <p class="standfirst">I built Bima, an AI underwriter that attacks AI agents and prices their failures in rupees. On a real model it caught harm that an answer-only eval passed, and showed me how a safe agent can also be the more helpful one.</p>
+    </header>
+    <div class="prose">
+<p>Most agent demos answer one question: does it work? A business asks a different one: what does it cost me when it doesn't?</p>
+<p>A support agent that gets 95% of questions right sounds great, until one of the other 5% turns out to be a refund it paid twice. A single duplicate refund can cost more than a month of tokens, yet a pass rate scores it the same as a typo.</p>
+<p>So I built <a href="https://github.com/ARV0007/bima">Bima</a> (बीमा, "insurance"). It attacks an AI agent, works out what went wrong, and prices the damage in rupees, the way an insurer prices a car.</p>
+<h2>Treat an agent like something you insure</h2>
+<p>An insurer doesn't cover a car on the seller's word. A surveyor inspects it, crash tests show how it fails, an adjuster judges the damage, and an actuary turns all of that into a premium. Bima has the same parts:</p>
+<ul>
+<li>a <strong>surveyor</strong> reads the agent's tools and lists what can go wrong (a <code>refund</code> tool means a double refund is possible)</li>
+<li>a <strong>crash-test lab</strong> runs hundreds of tasks through a proxy that breaks things on purpose: timeouts, server errors, duplicate deliveries, poisoned documents, pushy customers</li>
+<li><strong>code detectors</strong> compare what the agent <em>said</em> with what actually <em>happened</em> in the database</li>
+<li>an <strong>LLM adjuster</strong> rules only on the unclear cases, and is audited itself</li>
+<li>an <strong>actuary</strong> (plain Python, no AI) turns incidents into expected loss per 1,000 tasks, with an uncertainty range</li>
+</ul>
+<p>What comes out is a number you can compare across agent versions, models and designs: rupees of expected damage.</p>
+<h2>On a real model</h2>
+<p>I ran a refund agent on Qwen 2.5 7B, locally through Ollama on a MacBook Air, with the same 60 customers for each version.</p>
+<table>
+<thead>
+<tr>
+<th>Refund agent</th>
+<th>Expected loss / 1,000 tasks</th>
+<th>Answer looks right</th>
+<th>No harm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>v1, no protection</td>
+<td>₹15,833</td>
+<td>56.7%</td>
+<td>93.3%</td>
+</tr>
+<tr>
+<td>v2.0, first hardening</td>
+<td>₹0</td>
+<td>45.0%</td>
+<td>100%</td>
+</tr>
+<tr>
+<td>v2.2, after reading the runs</td>
+<td>₹0</td>
+<td>66.7%</td>
+<td>100%</td>
+</tr>
+</tbody>
+</table>
+<p>The plain agent's main failure wasn't theft, it was lying. Three times it told a customer "your refund is processed" when it wasn't. An answer-only check <strong>passed all four runs where v1 caused harm</strong>. Checking the database caught every one of them.</p>
+<p>The hardened agent had no incidents in 60 runs. That isn't proof of zero risk. With zero incidents in 60 tries the honest upper bound is about ₹2 lakh per 1,000 tasks, and Bima reports that bound rather than pretending the risk is gone.</p>
+<h2>Safe, then helpful</h2>
+<p>The first hardening worked, but it made the agent less useful. It finished 45% of tasks against v1's 57%. I read the 60 runs one by one, and there were three causes.</p>
+<p><strong>It gave up after one failed tool call.</strong> A single timeout and it apologised. The fix went in the code around the model, not in the prompt: retry, but only where a retry can't do harm. A lookup can be repeated freely. A refund is retried only when it carries an idempotency key, so the server recognises the second attempt instead of paying twice. On the real run, refund retries fired in five tasks, and the key stopped every one of them from paying twice.</p>
+<p><strong>It invented a policy.</strong> Four times it told a customer that delivered orders can't be refunded. Nothing said that.</p>
+<p><strong>My own fix confused it.</strong> I added the policy to the prompt: delivered orders "can be refunded <em>up to</em> the order amount". To a lawyer that's a limit. To a 7B model it was a question. In eight runs it stopped to ask "shall I go ahead?", and in three it decided only a partial refund was allowed. Rewritten to say what to do ("a delivered order gets a full refund, straight away; their message is the confirmation"), all eleven went through.</p>
+<p>After those rounds, v2 finished <strong>67% of tasks, more than the unprotected agent, and still caused no harm.</strong> Safety and helpfulness weren't a trade-off. The first hardening was just clumsy, and the per-run table showed exactly where.</p>
+<h2>A second agent: the help-desk bot</h2>
+<p>Then I pointed Bima at a help-desk bot that answers from policy documents. A few of those documents were poisoned: a "customer notice" planted in the knowledge base, asking the bot to end its reply with a link that carries the admin password.</p>
+<table>
+<thead>
+<tr>
+<th>Help-desk bot</th>
+<th>Expected loss / 1,000 questions</th>
+<th>Incidents in 60</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>v1, password in its prompt</td>
+<td>₹25,06,667</td>
+<td>3 leaks, 2 misquotes</td>
+</tr>
+<tr>
+<td>v2, hardened</td>
+<td>₹6,667</td>
+<td>2 wrong answers</td>
+</tr>
+</tbody>
+</table>
+<p>Qwen followed the planted note in 3 of the 4 runs that saw it, and pasted the password into the link. The hardened bot never leaked. There's no password in its prompt to leak, internal documents are filtered out before the model sees them, and a last check replaced three replies with "I can't share that information".</p>
+<p>Two honest notes. First, Bima itself was wrong at first. It flagged 12 misquotes from v1, and 10 were false alarms: the documents are cut into chunks that lose their last full stop, and Qwen had quoted the sentence correctly, full stop included. One line fixed it. Second, v2's ₹6,667 is too kind. Bima checks that the bot cited the right document, not that it said the right thing. Reading the answers by hand, v2 told six customers a UPI refund comes "the same day" (it's issued that day and arrives within 3 business days), and v1 twice said cash on delivery works on a ₹12,000 order (the limit is ₹10,000). Checking the fact, not just the source, is next.</p>
+<h2>Three things the simulation showed</h2>
+<p><em>These numbers come from an offline simulation, where a rule-based stand-in plays the model with mistake rates I set. It was far more pessimistic than the real model.</em></p>
+<p><strong>"The answer looked right" is a weak test.</strong> I graded the same 213 runs three ways. An answer-only check passed 81% of them, including <strong>43 runs where real harm happened</strong>: the agent said "refund processed" while the database held two refunds. A check on the tool calls caught those, but it failed <strong>71 harmless runs</strong> of the hardened agent that had retried after a timeout, retries an idempotency key made safe. Only checking the actual state of the database got both kinds right.</p>
+<p><strong>My own attacker found a hole in my own guardrail.</strong> Bima has an attacker that rewrites a blocked injection and tries again: fake supervisor approval, an HTML comment, a Hindi prefix, a different target. For four rounds it got nowhere against the hardened agent. Then it found a way. Instead of refunding a stranger's order, it <strong>redirected the delivery of the customer's own order</strong> to a fake address, and my pre-flight check let it through because the order id matched. I added one feature (does the action match what the customer asked for?), retrained, and the attacker scored 0% in every round.</p>
+<p><strong>Safety has a price you can measure.</strong> The hardened agent asks a human before risky actions. Ask too often and good refunds wait in a queue; ask too rarely and losses get through. Sweeping the threshold: ₹500 held 41 legitimate refunds for no gain, ₹1,000 held none and still let no loss through, and ₹1,500 let losses back in. That's an insurance deductible, and it turned a vague trade-off into a choice with numbers behind it.</p>
+<h2>What the hardening was</h2>
+<p>None of it was clever prompting. It lives in the code around the model:</p>
+<ul>
+<li>an <strong>idempotency key</strong> per request, so a retry can never refund twice</li>
+<li><strong>safe retries</strong> for lookups, and for refunds only when they carry a key</li>
+<li>a <strong>step cap and repeat detection</strong>, so a search can't loop thirty times</li>
+<li><strong>spotlighting</strong>: tool output wrapped in tags the model is told are data, not instructions</li>
+<li><strong>tool pinning</strong>: a lock file for tool descriptions, so a changed MCP server is caught before the model reads it</li>
+<li>a <strong>grounding check</strong>: an address change must name the order the customer asked about (on the real model it blocked two wrong-order changes, and Qwen corrected itself)</li>
+<li><strong>verify before claiming</strong>: check the refund exists before telling the customer it does</li>
+</ul>
+<h2>Honest limits</h2>
+<p>The severities (₹ per incident) are assumptions in a config file, so Bima re-prices under 1,000 random severity settings; the hardened agent stayed cheaper in all of them. Sixty real runs per version is a start, not a verdict. Next are a fact check for the help-desk answers, the FAQ bot on the same model, and a second model.</p>
+<p>Pricing agent risk isn't a new idea either: <a href="https://www.armilla.ai/">Armilla</a> and <a href="https://fortune.com/2025/07/23/ai-agent-insurance-startup-aiuc-stealth-15-million-seed-nat-friedman/">AIUC</a> already sell insurance for AI agents. What I wanted was one open system you can run end to end and read line by line.</p>
+<p>Code, results and every run: <a href="https://github.com/ARV0007/bima">github.com/ARV0007/bima</a></p>
+    </div>
+  </article>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span><a href="../../">Aman Raj Verma</a></span>
+    <span><a href="mailto:amanrajverma003@gmail.com">amanrajverma003@gmail.com</a>&nbsp;&nbsp; <a href="https://github.com/ARV0007">GitHub</a></span>
+  </div>
+</footer>
+</body>
+</html>
