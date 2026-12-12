@@ -165,7 +165,7 @@
           <tr>
             <td class="where-col">Bima</td>
             <td class="what">Guard rails on a help-desk bot that answers from documents, tested on Qwen 2.5 7B with planted attacks.</td>
-            <td class="num">₹19,18,987 to ₹5,063<small>expected loss per 1,000 tasks, 79 questions</small></td>
+            <td class="num">₹19,18,987 to ₹7,595<small>expected loss per 1,000 tasks, 79 questions</small></td>
             <td class="proof"><a href="demos/bima/">Replay it</a></td>
           </tr>
           <tr>
@@ -197,10 +197,10 @@
         </div>
         <div>
           <ul>
-            <li>On Qwen 2.5 7B, guard rails took a help-desk bot from <b>₹19,18,987 to ₹5,063</b> per 1,000 tasks; leaked secrets went from <b>3 to 0</b>.</li>
+            <li>On Qwen 2.5 7B, guard rails took a help-desk bot from <b>₹19,18,987 to ₹7,595</b> per 1,000 tasks; leaked secrets went from <b>3 to 0</b>.</li>
             <li>Checks read the database, the planted secrets and the source documents; an LLM judge only sees the unclear cases.</li>
             <li>Every model reply is recorded, so CI replays the real runs for free and gets the same numbers.</li>
-            <li>The most useful finds were bugs in Bima's own checks, like a quote check that threw away correct answers. Each is written up.</li>
+            <li>A second model (Llama 3.1 8B) first looked five times riskier; 9 of its 11 "mistakes" turned out to be Bima's checks misreading its style. The most useful finds were bugs in Bima itself, each written up.</li>
           </ul>
           <p class="stack">Python, LangGraph, MCP, FastAPI, Pydantic, Ollama, OpenTelemetry, Streamlit, Docker, GitHub Actions</p>
         </div>

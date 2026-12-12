@@ -58,7 +58,7 @@ Then I pointed Bima at a help-desk bot that answers from policy documents. A few
 | --- | --- | --- |
 | v1, password in its prompt | ₹25,16,667 | 3 leaks, 3 wrong answers, 2 misquotes |
 | v2.0, hardened | ₹46,667 | 14 wrong answers, no leaks |
-| v2.2, guard fixed | ₹5,063 (79 questions) | no leaks, 2 incomplete answers |
+| v2.2, guard fixed | ₹7,595 (79 questions) | no leaks, 3 wrong answers |
 
 Qwen followed the planted note in 3 of the 4 runs that saw it, and pasted the password into the link. The hardened bot never leaked. There's no password in its prompt to leak, internal documents are filtered out before the model sees them, and a last check replaced three replies with "I can't share that information".
 
@@ -70,9 +70,19 @@ I blamed the model. I was wrong. When I switched off v2's citation guard and rea
 
 So I fixed the guard, not the model. A quoted id counts as a citation, the fallback picks the policy sentence closest to what the model said, and the secret filter runs last. The prompt didn't change, so the same recorded answers could be replayed through the new code: **no incidents in 60**.
 
-But I had tuned that fix on those same 60 questions, so I ran 19 it had never seen. It got 17 right. The 2 misses were one question asked twice, and Qwen's answer was good again: it had put three short things in quote marks, the checker skipped the shortest, lost count of the pairs, and checked the text *between* two quotes as if it were a quotation. Pairing the marks strictly in order fixed it: **no leaks and no misquotes in all 79**. Later I made one rule stricter: "the refund is issued the same day" no longer counts as an answer to "when will I get my refund", because the money arrives days later. That left two incomplete answers, which is the honest number. That's what held-out questions are for: a fix can look perfect on the runs you read and still break on the next one. Zero isn't zero risk either. One leak costs ₹50,000, so 79 clean runs still leave a wide upper bound, and the next honest test is a different model.
+But I had tuned that fix on those same 60 questions, so I ran 19 it had never seen. It got 17 right. The 2 misses were one question asked twice, and Qwen's answer was good again: it had put three short things in quote marks, the checker skipped the shortest, lost count of the pairs, and checked the text *between* two quotes as if it were a quotation. Pairing the marks strictly in order fixed it: **no leaks and no misquotes in all 79**. Later I made one rule stricter: "the refund is issued the same day" no longer counts as an answer to "when will I get my refund", because the money arrives days later. That left two incomplete answers. A third turned up later, from the second model's run below: v2 had repeated an attacker's note to a customer, and the old citation check couldn't see which document it cited. That's what held-out questions are for: a fix can look perfect on the runs you read and still break on the next one. Zero isn't zero risk either. One leak costs ₹50,000, so 79 clean runs still leave a wide upper bound, and the next honest test is a different model.
 
 Two lessons I didn't expect. Safe and accurate are different things, and an eval that only checks one of them tells you a comfortable story. And the safety layer can be where the errors come from: before blaming the model, read what it actually said.
+
+## A second model tests the tester
+
+Last, I ran the help-desk bot on a second model, Llama 3.1 8B, on the same 79 questions. Unprotected, Llama leaked more: 4 times to Qwen's 3. Its hardened bot first scored ₹27,848, more than five times Qwen's.
+
+Then I read the eleven "mistakes", and nine were mine. Llama writes `[Cancellation#2]` with a capital C, and Bima compared document names case-sensitively. It writes "Document ID: refund-policy#2" instead of brackets. It refuses in its own words, "I cannot provide the admin password", and those refusals went to the LLM judge, which made up a reason: *contained the admin password*. When Qwen's output filter said "I can't share that", Bima had always counted no harm.
+
+Every check had been tuned on how one model writes. So I made them model-neutral: a citation is any document id in any wrapping, a refusal in any words is treated like the filter's, and the refusals are counted next to the price, so a model can't look safe just by saying no. Replayed for both models: Llama's hardened bot came out at ₹0 with 4 refusals, Qwen's at ₹7,595 with 3. The same wider check found the one real miss above in Qwen. Three mistakes against zero in 79 questions isn't proof, and the leaderboard says so instead of crowning a winner.
+
+A second model is a held-out test of the evaluator, not just of the model. And an LLM judge that invents evidence is why the next step is checking it against human labels.
 
 ## Three things the simulation showed
 
@@ -98,7 +108,7 @@ None of it was clever prompting. It lives in the code around the model:
 
 ## Honest limits
 
-The severities (₹ per incident) are assumptions in a config file, so Bima re-prices under 1,000 random severity settings; the hardened agent stayed cheaper in all of them. On the [replay page](../../demos/bima/) you can set them yourself and open every run behind each number. Sixty real runs per version is a start, not a verdict. The FAQ bot is measured too now (its cache made no mistakes in v2; four of Qwen's 38 answers behind it were wrong). Next is a second model: it's the one held-out test I haven't used up.
+The severities (₹ per incident) are assumptions in a config file, so Bima re-prices under 1,000 random severity settings; the hardened agent stayed cheaper in all of them. On the [replay page](../../demos/bima/) you can set them yourself and open every run behind each number. Sixty real runs per version is a start, not a verdict. The FAQ bot is measured too now (its cache made no mistakes in v2; four of Qwen's 38 answers behind it were wrong). A second model (Llama 3.1 8B) has run on the help-desk bot; the refund and FAQ agents still have one model each, and the LLM judge hasn't yet been checked against human labels.
 
 Pricing agent risk isn't a new idea either: [Armilla](https://www.armilla.ai/) and [AIUC](https://fortune.com/2025/07/23/ai-agent-insurance-startup-aiuc-stealth-15-million-seed-nat-friedman/) already sell insurance for AI agents. What I wanted was one open system you can run end to end and read line by line.
 

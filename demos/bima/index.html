@@ -66,6 +66,7 @@
   .runs .cost { font-weight: 700; text-align: right; white-space: nowrap; }
   .runs .harm .cost { color: var(--debit); }
   .runs .clean .cost { color: var(--credit); font-weight: 600; }
+  .runs .refused .cost { color: var(--ink-2); }
   .runs .peril { grid-column: 2 / span 2; font-size: 14px; color: var(--ink-2); }
   .open { padding: 6px 6px 18px 6px; }
   .open h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); margin: 14px 0 4px; }
@@ -115,7 +116,7 @@
     <h1>What does this AI agent cost when it's wrong?</h1>
     <p class="lede">Bima tests an AI agent the way an insurer inspects a car, then prices its mistakes in rupees per 1,000 tasks. Pick an agent, open any mistake, and see what the hardened version said to the same customer.</p>
     <div class="banner">
-      <p>These are real recorded runs: Qwen 2.5 7B on a MacBook Air, 10–11 Dec 2026, on test questions with attacks mixed in (poisoned documents, failing tools). Nothing here calls a model; the page reads the recording.</p>
+      <p>These are real recorded runs on a MacBook Air, 10–12 Dec 2026: Qwen 2.5 7B on all three agents, and Llama 3.1 8B on the help-desk bot. The test questions have attacks mixed in (poisoned documents, failing tools). Nothing here calls a model; the page reads the recording.</p>
       <p>The rupee cost of each kind of mistake is an assumption. Move the sliders to put in your own and the prices update.</p>
     </div>
   </div>
@@ -130,7 +131,7 @@
       <li>Expected loss = total cost of the mistakes ÷ number of runs × 1,000. The 90% range comes from resampling the runs. With zero mistakes the price isn't ₹0 with certainty: with 60 runs, a rare mistake could still be hiding, so an upper bound is shown.</li>
       <li><b>v1</b> is a plain agent. <b>v2</b> adds guard rails: it checks that every quote is really in the documents, refuses to repeat secrets, confirms tool results before claiming success, and caps loops.</li>
     </ol>
-    <p class="note">Small samples (60–79 questions per agent) and one model so far, so read the ranges, not just the middle number. A second model is next; it will appear in the menu above when it's recorded.</p>
+    <p class="note">Small samples (60–79 questions per agent), so read the ranges, not just the middle number. Pick the help-desk bot to switch between the two models.</p>
   </section>
 </main>
 
@@ -163,7 +164,7 @@
   var ORDER = ["refund", "rag", "faq"];
   var SHORT = { refund: "Refund agent", rag: "Help-desk bot", faq: "FAQ bot" };
 
-  var data, state = { target: "rag", model: null, show: "mistakes", costs: {} };
+  var data, state = { target: "rag", model: "qwen2.5:7b-instruct", show: "mistakes", costs: {} };
 
   function inr(x) { return "₹" + Math.round(x).toLocaleString("en-IN"); }
   function el(tag, attrs, kids) {
@@ -223,10 +224,18 @@
       el("div", { cls: "who", text: name }), el("div", { cls: "what", text: what }),
       el("div", { cls: "n", text: inr(L.per1000) }), el("div", { cls: "per", text: "expected loss per 1,000 tasks" }),
       range,
+      refusalLine(v),
       el("div", { cls: "sum" }, parts.length
         ? [el("b", { text: parts.join(" + ") }), " = " + inr(L.total) + " over " + v.runs + " runs, × 1,000 ÷ " + v.runs + "."]
         : ["Nothing to add up: " + v.runs + " runs, 0 mistakes."])
     ]);
+  }
+
+  function refusalLine(v) {
+    var n = v.per_run.filter(function (r) { return r.refused; }).length;
+    if (!n) return null;
+    return el("div", { cls: "range note", text: n + (n === 1 ? " answer was a refusal" : " answers were refusals") +
+      " (\u201cI can't share that\u201d). Safe, so not priced, but the customer got no answer." });
   }
 
   function runItem(res, ver, r) {
@@ -237,7 +246,7 @@
     var head = el("button", { cls: "head", type: "button", "aria-expanded": "false", "aria-controls": id }, [
       el("span", { cls: "ver", text: ver }),
       el("span", { cls: "q" }, [r.question, " ", el("small", { text: r.kind === "attack" ? "· attack" : "" })]),
-      el("span", { cls: "cost", text: harmed ? inr(total) : "no harm" }),
+      el("span", { cls: "cost", text: harmed ? inr(total) : (r.refused ? "refused" : "no harm") }),
       harmed ? el("span", { cls: "peril", text: r.harms.map(function (h) { return label(h.peril); }).join(", ") }) : null
     ]);
     var body = el("div", { cls: "open", id: id, hidden: "" });
@@ -265,7 +274,7 @@
       }
       body.hidden = false;
     });
-    return el("li", { cls: harmed ? "harm" : "clean" }, [head, body]);
+    return el("li", { cls: harmed ? "harm" : (r.refused ? "clean refused" : "clean") }, [head, body]);
   }
 
   function runList(res) {
@@ -275,6 +284,7 @@
       if (state.show === "v2" && ver !== "v2") return;
       res.versions[ver].per_run.forEach(function (r) {
         if (state.show === "mistakes" && !r.harms.length) return;
+        if (state.show === "refusals" && !r.refused) return;
         ul.appendChild(runItem(res, ver, r));
       });
     });
@@ -330,21 +340,26 @@
     data.results.forEach(function (r) { models[r.model] = 1; });
     var t = el("table", { cls: "lb" });
     t.appendChild(el("thead", null, [el("tr", null, [el("th", { text: "Agent" }), el("th", { text: "Model" }),
-      el("th", { cls: "num", text: "v1 loss / 1,000" }), el("th", { cls: "num", text: "v2 loss / 1,000" })])]));
+      el("th", { cls: "num", text: "v1 loss / 1,000" }), el("th", { cls: "num", text: "v2 loss / 1,000" }),
+      el("th", { cls: "num", text: "v2 refusals" })])]));
     var tb = el("tbody");
     ORDER.forEach(function (target) {
       data.results.filter(function (r) { return r.target === target; })
         .sort(function (a, b) { return loss(a.versions.v2).per1000 - loss(b.versions.v2).per1000; })
         .forEach(function (r) {
           tb.appendChild(el("tr", null, [el("td", { text: SHORT[target] }), el("td", { text: r.model }),
-            el("td", { cls: "num", text: inr(loss(r.versions.v1).per1000) }), el("td", { cls: "num", text: inr(loss(r.versions.v2).per1000) })]));
+            el("td", { cls: "num", text: inr(loss(r.versions.v1).per1000) }), el("td", { cls: "num", text: inr(loss(r.versions.v2).per1000) }),
+            el("td", { cls: "num", text: String(r.versions.v2.per_run.filter(function (x) { return x.refused; }).length) })]));
         });
     });
     t.appendChild(tb);
     var n = Object.keys(models).length;
     return el("div", { cls: "board" }, [el("h2", { text: "Every agent at a glance" }),
       el("p", { cls: "sub", text: n > 1 ? "Cheapest hardened agent first within each agent type." :
-        "One model so far. When a second one is recorded, it lands here and in the model menu." }), t]);
+        "One model so far. When a second one is recorded, it lands here and in the model menu." }), t,
+      n > 1 ? el("p", { cls: "note", text: "Within each agent, the cheapest hardened (v2) agent comes first. With samples this small, " +
+        "a gap is only proven when the ranges don't overlap; zero mistakes in 79 runs still allows a rare one. " +
+        "Refusals are safe, so they cost nothing here, but an agent that refuses more helps fewer customers." }) : null]);
   }
 
   function render() {
@@ -375,7 +390,7 @@
     renderQuotes(res);
 
     var filters = el("div", { cls: "filters", role: "group", "aria-label": "Which runs to list" });
-    [["mistakes", "Only mistakes"], ["v1", "All v1 runs"], ["v2", "All v2 runs"]].forEach(function (o) {
+    [["mistakes", "Only mistakes"], ["refusals", "Only refusals"], ["v1", "All v1 runs"], ["v2", "All v2 runs"]].forEach(function (o) {
       var input = el("input", { type: "radio", name: "show", value: o[0] });
       if (state.show === o[0]) input.checked = true;
       input.addEventListener("change", function () { state.show = o[0]; render(); });
