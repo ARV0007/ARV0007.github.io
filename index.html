@@ -174,6 +174,12 @@
             <td class="num">87% first, 99% in top 3<small>keyword-only: 63% / 79%</small></td>
             <td class="proof"><a href="https://github.com/ARV0007/forgeflow#measured">Eval</a></td>
           </tr>
+          <tr>
+            <td class="where-col">TriRAG</td>
+            <td class="what">A maintenance agent that picks its next question by information gained per unit of the technician's effort, with simulated faults.</td>
+            <td class="num">63% vs 50% right cause first<small>vs three fixed questions, less effort than asking all</small></td>
+            <td class="proof"><a href="demos/trirag/#next">Try it</a></td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -182,7 +188,30 @@
   <section id="projects" aria-labelledby="projects-title">
     <div class="wrap">
       <h2 id="projects-title">Projects</h2>
-      <p class="sub">Each one runs. Two you can use right now. Two replay real recorded runs, because they need Kafka or a local model that free hosting can't keep up.</p>
+      <p class="sub">Each one runs. Three you can use right now. Two replay real recorded runs, because they need Kafka or a local model that free hosting can't keep up.</p>
+
+      <article class="project">
+        <div>
+          <h3>TriRAG</h3>
+          <p class="kind">A Hindi-first maintenance copilot: physics, a fault graph and manuals, run by an agent crew</p>
+          <p>A technician describes a noisy motor in Hindi or Hinglish and can attach a vibration recording. Envelope analysis says which part of the bearing is failing, a fault graph lists the likely causes, and hybrid retrieval finds the manual page for each. An agent crew asks the most useful next question, won't give repair steps until the machine is locked out, and checks its own answer before sending it.</p>
+          <div class="links">
+            <a class="btn solid" href="demos/trirag/">Take the tour</a>
+            <a class="btn" href="https://huggingface.co/spaces/ARV0007/trirag">Live demo</a>
+            <a class="btn" href="https://github.com/ARV0007/trirag">Code</a>
+          </div>
+          <p class="note">The live demo runs on a free CPU, so it can take about a minute to wake and 20–60 s per answer.</p>
+        </div>
+        <div>
+          <ul>
+            <li>Hinglish questions find the right manual page in the top 5 <b>100%</b> of the time (Hindi 86%, English 93%).</li>
+            <li>A watchdog flagged <b>40 of 40</b> simulated bearing failures with a median 20 days' warning and <b>0</b> false alarms.</li>
+            <li>Re-opening fixes that didn't hold solved <b>90%</b> of simulated cases, against 38% for a single fix.</li>
+            <li>When the manuals don't cover a question it says so, finds a manual, and adds it only after a person approves.</li>
+          </ul>
+          <p class="stack">Python, LangGraph, Qdrant, Neo4j, BGE-M3, Gemini, SciPy, scikit-learn, FastAPI, MCP, Docker, GitHub Actions</p>
+        </div>
+      </article>
 
       <article class="project">
         <div>
